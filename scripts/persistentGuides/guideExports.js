@@ -135,29 +135,8 @@ import { requestCompletion, shouldUseDirectCall } from '../utils/llmClient.js';
 import { getPromptObject, getPromptValue, fillPromptTemplate, loadPromptCatalog } from '../utils/promptManager.js';
 import { pickGroupMember } from '../utils/groupSelection.js';
 
-// Guide functions
-import situationalGuide from './situationalGuide.js';
-import thinkingGuide from './thinkingGuide.js';
-import clothesGuide from './clothesGuide.js';
-import stateGuide from './stateGuide.js';
-import rulesGuide from './rulesGuide.js';
-import customGuide from './customGuide.js';
-import customAutoGuide from './customAutoGuide.js';
-import editGuides from './editGuides.js';
-import showGuides from './showGuides.js';
-import flushGuides from './flushGuides.js';
-import funGuide from './funGuide.js';
-import trackerGuide from './trackerGuide.js';
-import { executeTracker, checkAndExecuteTracker, createTrackerNote } from './trackerLogic.js';
-import { runGuideScript } from './runGuide.js';
-import { updateCharacter } from './updateCharacter.js';
-
 // Tool functions
-import { corrections } from '../tools/corrections.js';
-import { spellchecker } from '../tools/spellchecker.js';
-import editIntros from '../tools/editIntros.js';
 import clearInput from '../tools/clearInput.js';
-import separatedThinking from '../tools/separatedThinking.js';
 
 // Main script functions
 import { guidedSwipe, generateNewSwipe } from '../guidedSwipe.js';
@@ -208,31 +187,8 @@ export {
     loadPromptCatalog,
     pickGroupMember,
     
-    // Guides
-    runGuideScript,
-    clothesGuide,
-    stateGuide,
-    thinkingGuide,
-    situationalGuide,
-    rulesGuide,
-    customGuide,
-    customAutoGuide,
-    trackerGuide,
-    executeTracker,
-    checkAndExecuteTracker,
-    createTrackerNote,
-    funGuide,
-    flushGuides,
-    showGuides,
-    editGuides,
-    updateCharacter,
-    
     // Tools
     clearInput,
-    corrections,
-    editIntros,
-    separatedThinking,
-    spellchecker,
     
     // Main script functions
     guidedSwipe,

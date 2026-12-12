@@ -3,23 +3,13 @@
 import { extensionName, loadSettings, updateSettingsUI, addSettingsEventListeners, defaultSettings, debugLog, debugWarn, renderExtensionTemplateAsync, getExtensionManifest, debugProfileSystem } from './persistentGuides/guideExports.js'; // Import from central hub
 
 const DEFAULT_PROMPTS_URL = 'https://raw.githubusercontent.com/Samueras/GuidedGenerations-Extension/develop/prompts.json';
-const INTERNAL_HELPER_PRESET_VALUE = '__GG_INTERNAL_HELPER__';
 const PROMPT_SETTING_KEYS = [
-    'promptClothes',
-    'promptState',
-    'promptThinking',
-    'promptSituational',
-    'promptRules',
-    'promptCorrections',
-    'promptSeparatedThinking',
-    'promptSpellchecker',
     'promptImpersonate1st',
     'promptImpersonate2nd',
     'promptImpersonate3rd',
     'promptGuidedResponse',
     'promptGuidedSwipe',
     'promptGuidedContinue',
-    'customAutoGuidePrompt',
 ];
 
 function getPromptOverrideSettingKey(promptKey) {
@@ -137,45 +127,6 @@ export async function loadSettingsPanel() {
                 updateSettingsUI();
                 addSettingsEventListeners();
 
-                // Setup preset and clear buttons with native event handlers
-                const presetButtons = container.querySelectorAll('.gg-preset-button');
-                presetButtons.forEach(btn => {
-                    // Use existing clear button if present, else create one
-                    let clearBtn = btn.nextElementSibling;
-                    if (!clearBtn || !clearBtn.classList.contains('gg-clear-button')) {
-                        clearBtn = document.createElement('button');
-                        clearBtn.type = 'button';
-                        clearBtn.className = 'gg-clear-button';
-                        clearBtn.setAttribute('data-target', btn.getAttribute('data-target'));
-                        clearBtn.textContent = '✖';
-                        clearBtn.style.marginLeft = '4px';
-                        clearBtn.style.color = 'red';
-                        btn.insertAdjacentElement('afterend', clearBtn);
-                    } else {
-                        clearBtn.setAttribute('data-target', btn.getAttribute('data-target'));
-                    }
-
-                    // Preset fill click
-                    btn.addEventListener('click', () => {
-                        const key = btn.getAttribute('data-target');
-                        const input = document.getElementById(`gg_${key}`);
-                        if (input) {
-                            input.value = INTERNAL_HELPER_PRESET_VALUE;
-                            input.dispatchEvent(new Event('change', { bubbles: true }));
-                        }
-                    });
-
-                    // Clear click
-                    clearBtn.addEventListener('click', () => {
-                        const key = clearBtn.getAttribute('data-target');
-                        const input = document.getElementById(`gg_${key}`);
-                        if (input) {
-                            input.value = '';
-                            input.dispatchEvent(new Event('change', { bubbles: true }));
-                        }
-                    });
-                });
-
                 // Setup default buttons with native event handlers
                 const defaultButtons = container.querySelectorAll('.gg-default-button');
                 defaultButtons.forEach(btn => {
@@ -226,34 +177,6 @@ export async function loadSettingsPanel() {
                             await updateSettingsUI();
                         } catch (error) {
                             console.error(`[${extensionName}] Error refreshing profile dropdowns:`, error);
-                        }
-                    });
-                }
-
-                // Setup "Set Defaults" button: applies the GG Internal Helper Preset
-                // to every eligible guide/tool preset dropdown, leaving profiles as-is.
-                const setDefaultsButton = container.querySelector('#gg_setDefaultPresets');
-                if (setDefaultsButton) {
-                    setDefaultsButton.addEventListener('click', () => {
-                        const ELIGIBLE = [
-                            'presetClothes', 'presetState', 'presetThinking', 'presetSituational',
-                            'presetRules', 'presetCustom', 'presetCustomAuto', 'presetCorrections',
-                            'presetSeparatedThinking', 'presetSpellchecker',
-                            'presetTrackerDetermine', 'presetTrackerUpdate',
-                        ];
-                        let applied = 0;
-                        ELIGIBLE.forEach((id) => {
-                            const select = container.querySelector(`#${id}`);
-                            if (select) {
-                                select.value = INTERNAL_HELPER_PRESET_VALUE;
-                                select.dispatchEvent(new Event('change', { bubbles: true }));
-                                applied += 1;
-                            }
-                        });
-                        const statusEl = container.querySelector('#profileDebugStatus');
-                        if (statusEl) {
-                            statusEl.textContent = `✓ Applied helper preset to ${applied} guides/tools.`;
-                            statusEl.style.color = 'green';
                         }
                     });
                 }

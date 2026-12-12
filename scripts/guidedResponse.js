@@ -3,11 +3,6 @@
  */
 import { getContext, extension_settings, isGroupChat, setPreviousImpersonateInput, getPreviousImpersonateInput, debugLog, getPromptValue, fillPromptTemplate, pickGroupMember } from './persistentGuides/guideExports.js'; // Import from central hub
 
-// Import the guide scripts for direct execution
-import thinkingGuide from './persistentGuides/thinkingGuide.js'; // Correct relative path
-import stateGuide from './persistentGuides/stateGuide.js'; // Correct relative path
-import clothesGuide from './persistentGuides/clothesGuide.js'; // Correct relative path
-import customAutoGuide from './persistentGuides/customAutoGuide.js'; // Import the new Custom Auto Guide
 
 const extensionName = "GuidedGenerations-Extension";
 
