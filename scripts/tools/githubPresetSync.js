@@ -172,21 +172,27 @@ export async function updatePresetsFromGithub(container, paths) {
 
     try {
         // 1. Download everything and compare with the saved copies.
+        //    For the active preset, also compare the prompts SillyTavern is
+        //    actually running (its working copy), so unsaved prompt edits count.
         const { presets, preset_names } = presetManager.getPresetList();
+        const activeName = presetManager.getSelectedPresetName?.();
+        const working = context.chatCompletionSettings;
+        const promptsOnly = (p) => canonical({ prompts: p?.prompts ?? [], prompt_order: p?.prompt_order ?? [] });
+
         const results = await Promise.all(paths.map(async (filePath) => {
             const name = presetNameFromPath(filePath);
             try {
                 const preset = await downloadPreset(repo, token, filePath);
                 const exists = Object.prototype.hasOwnProperty.call(preset_names, name);
-                const unchanged = exists && canonical(presets[preset_names[name]]) === canonical(preset);
-                return { filePath, name, preset, isNew: !exists, unchanged };
+                const savedMatches = exists && canonical(presets[preset_names[name]]) === canonical(preset);
+                const unsavedEdits = name === activeName && !!working && promptsOnly(working) !== promptsOnly(preset);
+                return { filePath, name, preset, isNew: !exists, unsavedEdits, unchanged: savedMatches && !unsavedEdits };
             } catch (error) {
                 return { filePath, name, error: error.message };
             }
         }));
 
         const changed = results.filter(r => !r.error && !r.unchanged);
-        const activeName = presetManager.getSelectedPresetName?.();
         const lines = new Map(results.map(r => [r.name,
             r.error ? `✗ ${r.name}: ${r.error}` : r.unchanged ? `= ${r.name}: already up to date` : '']));
 
@@ -200,7 +206,7 @@ export async function updatePresetsFromGithub(container, paths) {
 
         // 3. Confirm the ones that will change.
         const activeChanged = changed.some(r => r.name === activeName);
-        const list = changed.map(r => `<li><b>${escapeHtml(r.name)}</b>${r.isNew ? ' (new)' : ''}${r.name === activeName ? ' (your active preset)' : ''}</li>`).join('');
+        const list = changed.map(r => `<li><b>${escapeHtml(r.name)}</b>${r.isNew ? ' (new)' : ''}${r.name === activeName ? (r.unsavedEdits ? ' (your active preset, has unsaved changes)' : ' (your active preset)') : ''}</li>`).join('');
         const confirmed = await context.callGenericPopup(
             `Replace these presets in SillyTavern with the versions from GitHub?<ul>${list}</ul>` +
             'Changes made to them in SillyTavern and not pushed to GitHub will be lost.' +
