@@ -29,6 +29,12 @@
                 </div>
                 <div class="setting_item">
                     <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                        <input type="checkbox" id="gg_showQuickSwapButton" name="showQuickSwapButton" class="gg-setting-input">
+                        <label for="gg_showQuickSwapButton" style="margin-left: 8px;">Show Impersonate (3rd Person) quick swap arrow</label>
+                    </div>
+                </div>
+                <div class="setting_item">
+                    <div style="display: flex; align-items: center; margin-bottom: 5px;">
                         <input type="checkbox" id="gg_showGuidedContinue" name="showGuidedContinue" class="gg-setting-input">
                         <label for="gg_showGuidedContinue" style="margin-left: 8px;">Show Guided Continue</label>
                     </div>
@@ -469,6 +475,89 @@
                         </div>
                         <div style="flex: 1 1 0; min-width: 0;">
                             <select id="presetTrackerUpdate" name="presetTrackerUpdate" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- [Fork addition] Impersonate 3rd quick swap slots -->
+                <div class="setting_item" style="margin-top: 15px;">
+                    <h4>Impersonate 3rd quick swap</h4>
+                    <small class="setting_item_description">
+                        Up to 5 saved combinations of connection profile and preset. The arrow next to the Impersonate (3rd Person) button lets you pick one, which sets the Impersonate 3rd row above. Leave a slot's profile and preset empty to hide it. The name is optional.
+                    </small>
+                    <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 8px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--SmartThemeBodyColor); opacity: 0.85;">
+                        <div style="flex: 0 0 160px; min-width: 0; font-weight: bold;">Name</div>
+                        <div style="flex: 1 1 0; min-width: 0; font-weight: bold;">Profile</div>
+                        <div style="flex: 1 1 0; min-width: 0; font-weight: bold;">Preset</div>
+                    </div>
+                    <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <div style="flex: 0 0 160px; min-width: 0;">
+                            <input type="text" id="gg_quickSwapName1" name="quickSwapName1" class="gg-setting-input text_pole" placeholder="Slot 1 name" style="width: 100%; min-width: 0;">
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="profileQuickSwap1" name="profileQuickSwap1" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="presetQuickSwap1" name="presetQuickSwap1" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <div style="flex: 0 0 160px; min-width: 0;">
+                            <input type="text" id="gg_quickSwapName2" name="quickSwapName2" class="gg-setting-input text_pole" placeholder="Slot 2 name" style="width: 100%; min-width: 0;">
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="profileQuickSwap2" name="profileQuickSwap2" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="presetQuickSwap2" name="presetQuickSwap2" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <div style="flex: 0 0 160px; min-width: 0;">
+                            <input type="text" id="gg_quickSwapName3" name="quickSwapName3" class="gg-setting-input text_pole" placeholder="Slot 3 name" style="width: 100%; min-width: 0;">
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="profileQuickSwap3" name="profileQuickSwap3" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="presetQuickSwap3" name="presetQuickSwap3" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <div style="flex: 0 0 160px; min-width: 0;">
+                            <input type="text" id="gg_quickSwapName4" name="quickSwapName4" class="gg-setting-input text_pole" placeholder="Slot 4 name" style="width: 100%; min-width: 0;">
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="profileQuickSwap4" name="profileQuickSwap4" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="presetQuickSwap4" name="presetQuickSwap4" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <div style="flex: 0 0 160px; min-width: 0;">
+                            <input type="text" id="gg_quickSwapName5" name="quickSwapName5" class="gg-setting-input text_pole" placeholder="Slot 5 name" style="width: 100%; min-width: 0;">
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="profileQuickSwap5" name="profileQuickSwap5" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1 1 0; min-width: 0;">
+                            <select id="presetQuickSwap5" name="presetQuickSwap5" class="gg-setting-input text_pole select_compact" style="width: 100%; min-width: 0;">
                             </select>
                         </div>
                     </div>

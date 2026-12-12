@@ -846,3 +846,29 @@ body.square-avatars .gg-group-picker-avatar {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* [Fork addition] Impersonate 3rd quick swap */
+.gg-action-button.gg-quickswap-button {
+    padding: 5px 3px;
+    margin-left: -3px; /* sit close to the Impersonate 3rd button */
+}
+
+.gg-quickswap-menu {
+    position: fixed;
+    z-index: 3000;
+    max-width: calc(100vw - 8px);
+}
+
+.gg-quickswap-menu .gg-quickswap-blank {
+    visibility: hidden;
+}
+
+.gg-quickswap-menu .gg-quickswap-broken {
+    opacity: 0.6;
+}
+
+.gg-quickswap-menu .gg-quickswap-empty {
+    white-space: normal;
+    cursor: default;
+    opacity: 0.8;
+}

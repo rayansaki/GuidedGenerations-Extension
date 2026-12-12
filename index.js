@@ -10,6 +10,7 @@ import { guidedContinue, undoLastGuidedAddition, revertToOriginalGuidedContinue,
 import { guidedImpersonate } from './scripts/guidedImpersonate.js';
 import { guidedImpersonate2nd } from './scripts/guidedImpersonate2nd.js'; // Import 2nd
 import { guidedImpersonate3rd } from './scripts/guidedImpersonate3rd.js'; // Import 3rd
+import { toggleQuickSwapMenu, getQuickSwapTitle } from './scripts/tools/quickSwap.js'; // [Fork addition] Quick swap
 // Import the new Update Character function
 import { updateCharacter } from './scripts/persistentGuides/updateCharacter.js';
 // Import the new Custom Auto Guide
@@ -260,6 +261,23 @@ export const defaultSettings = {
     githubToken: '',
     githubRepo: 'rayansaki/Rayan-presets',
     githubPresetPath: 'TRACKERLESS IMPERSONATE.json',
+    // [Fork addition] Impersonate 3rd quick swap (5 slots)
+    showQuickSwapButton: true,
+    quickSwapName1: '',
+    profileQuickSwap1: '',
+    presetQuickSwap1: '',
+    quickSwapName2: '',
+    profileQuickSwap2: '',
+    presetQuickSwap2: '',
+    quickSwapName3: '',
+    profileQuickSwap3: '',
+    presetQuickSwap3: '',
+    quickSwapName4: '',
+    profileQuickSwap4: '',
+    presetQuickSwap4: '',
+    quickSwapName5: '',
+    profileQuickSwap5: '',
+    presetQuickSwap5: '',
     profileTrackerUpdateApiType: '', // API type for Tracker: Update with Changes
     // Guide prompt overrides
     promptClothes: '[OOC: Answer me out of Character! Don\'t continue the RP.  Considering where we are currently in the story, write me a list entailing the clothes and look, what they are currently wearing of all participating characters, including {{user}}, that are present in the current scene. Don\'t mention people or clothing pieces no longer relevant to the ongoing scene.] ',
@@ -465,7 +483,8 @@ async function updateSettingsUI() {
             const profileKeys = ['profileClothes','profileState','profileThinking','profileSituational','profileRules',
              'profileCustom','profileCorrections','profileSeparatedThinking','profileSpellchecker','profileEditIntros',
              'profileImpersonate1st','profileImpersonate2nd','profileImpersonate3rd',
-             'profileCustomAuto','profileFun','profileTrackerDetermine','profileTrackerUpdate'
+             'profileCustomAuto','profileFun','profileTrackerDetermine','profileTrackerUpdate',
+             'profileQuickSwap1','profileQuickSwap2','profileQuickSwap3','profileQuickSwap4','profileQuickSwap5'
             ];
             
             profileKeys.forEach(key => {
@@ -501,7 +520,8 @@ async function updateSettingsUI() {
         ['presetClothes','presetState','presetThinking','presetSituational','presetRules',
          'presetCustom','presetCorrections','presetSeparatedThinking','presetSpellchecker','presetEditIntros',
          'presetImpersonate1st','presetImpersonate2nd','presetImpersonate3rd',
-         'presetCustomAuto','presetFun','presetTrackerDetermine','presetTrackerUpdate'
+         'presetCustomAuto','presetFun','presetTrackerDetermine','presetTrackerUpdate',
+         'presetQuickSwap1','presetQuickSwap2','presetQuickSwap3','presetQuickSwap4','presetQuickSwap5'
         ].forEach(async (key) => {
             const select = document.getElementById(key);
             if (select) {
@@ -542,6 +562,12 @@ async function updateSettingsUI() {
                 input.value = extension_settings[extensionName][key] ?? defaultSettings[key] ?? 0; // Default to 0 if undefined
             }
         });
+
+        // [Fork addition] Quick swap slot names
+        for (let i = 1; i <= 5; i++) {
+            const input = document.getElementById(`gg_quickSwapName${i}`);
+            if (input) input.value = extension_settings[extensionName][`quickSwapName${i}`] ?? '';
+        }
 
         debugLog(`${extensionName}: Settings UI updated.`);
     } else {
@@ -1438,6 +1464,15 @@ function updateExtensionButtons() {
     if (settings.showImpersonate3rdPerson) {
         const btn3 = createActionButton('gg_impersonate_button_3rd', 'Guided Impersonate (3rd Person)', 'fa-solid fa-users', guidedImpersonate3rd);
         regularButtons.push(btn3);
+        // [Fork addition] Quick swap arrow right after the Impersonate 3rd button
+        if (settings.showQuickSwapButton) {
+            const quickSwapButton = createActionButton('gg_quickswap_button', getQuickSwapTitle(), 'fa-solid fa-caret-down', (event) => {
+                event.stopPropagation();
+                toggleQuickSwapMenu(quickSwapButton);
+            });
+            quickSwapButton.classList.add('gg-quickswap-button');
+            regularButtons.push(quickSwapButton);
+        }
     }
 
     // Add Guided Swipe Button
