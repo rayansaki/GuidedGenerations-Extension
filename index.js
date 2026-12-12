@@ -621,6 +621,25 @@ const handleSettingsChangeDelegated = async (event) => {
                 // Update the preset dropdown
                 await handleProfileChangeForPresets(selectedProfile, presetSelect);
 
+                // [Fork fix] Rebuilding the list resets the dropdown to "None".
+                // Put the saved preset back if the new profile can use it;
+                // otherwise clear it so the setting matches what's shown.
+                if (selectedProfile && selectedProfile.trim() !== '') {
+                    const presetSettingName = presetSelect.name || `preset${guideName}`;
+                    const savedPreset = extension_settings[extensionName]?.[presetSettingName] ?? '';
+                    if (savedPreset) {
+                        const stillAvailable = Array.from(presetSelect.options).some(o => o.value === savedPreset);
+                        if (stillAvailable) {
+                            presetSelect.value = savedPreset;
+                        } else {
+                            presetSelect.value = '';
+                            extension_settings[extensionName][presetSettingName] = '';
+                            saveSettingsDebounced();
+                            toastr.info(`Preset "${savedPreset}" isn't available for profile "${selectedProfile}", so it was cleared.`, 'Guided Generations');
+                        }
+                    }
+                }
+
                 // If profile is set to None, also clear the underlying preset setting.
                 // Without this, the dropdown text can show "None" while settings still
                 // retain the old preset id/name in the background.
@@ -818,13 +837,30 @@ function populatePresetDropdownWithList(presetSelect, presetList) {
                 presetSelect.appendChild(option);
             });
         } else {
-            // Chat Completion format: preset_names is an object with name-to-id mapping
-            Object.entries(presetNames).forEach(([name, id]) => {
+            // Chat Completion format: preset_names is an object with name-to-id mapping.
+            // [Fork fix] Store the preset NAME, not its numeric id. SillyTavern
+            // renumbers chat presets alphabetically on every page load (and gives
+            // newly imported ones a temporary number), so a saved id can point at
+            // nothing or at a different preset later.
+            Object.entries(presetNames).forEach(([name]) => {
                 const option = document.createElement('option');
-                option.value = id;
+                option.value = name;
                 option.textContent = name;
                 presetSelect.appendChild(option);
             });
+
+            // One-time migration: convert an old numeric id to the name it points at now.
+            const settingKey = presetSelect?.name || presetSelect?.id || '';
+            const settings = extension_settings[extensionName];
+            const savedValue = settings?.[settingKey];
+            if (settings && typeof savedValue === 'string' && /^\d+$/.test(savedValue.trim())) {
+                const match = Object.entries(presetNames).find(([, id]) => String(id) === savedValue.trim());
+                if (match) {
+                    settings[settingKey] = match[0];
+                    saveSettingsDebounced();
+                    debugLog(`[${extensionName}] Migrated ${settingKey} from id "${savedValue}" to name "${match[0]}"`);
+                }
+            }
         }
     } else if (Array.isArray(presetList)) {
         // Legacy format: presetList is an array of objects with id and name properties
