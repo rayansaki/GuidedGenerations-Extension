@@ -193,7 +193,7 @@ export const defaultSettings = {
     // [Fork addition] Update a preset from GitHub
     githubToken: '',
     githubRepo: 'rayansaki/Rayan-presets',
-    githubPresetPath: 'TRACKERLESS IMPERSONATE.json',
+    githubPresetPaths: 'Stitch-Prompt.json\nTRACKERLESS IMPERSONATE.json',
     // [Fork addition] Impersonate 3rd quick swap (5 slots)
     showQuickSwapButton: true,
     quickSwapName1: '',
@@ -245,6 +245,7 @@ const REMOVED_FEATURE_STEMS = ['Clothes', 'State', 'Thinking', 'Situational', 'R
 const REMOVED_SETTING_KEYS = new Set([
     'autoTriggerClothes', 'autoTriggerState', 'autoTriggerThinking', 'autoTriggerSeparatedThinking', 'enableAutoCustomAutoGuide',
     'showEditIntrosButton', 'showCorrectionsButton', 'showSeparatedThinkingButton', 'showSpellcheckerButton',
+    'githubPresetPath', // replaced by githubPresetPaths
     'showPersistentGuidesMenu', 'persistentGuidesInChatlog', 'internalHelperPresetMaxTokens', 'internalHelperPresetMaxContext',
     'usePresetCustomAuto', 'customAutoGuidePrompt', getPromptOverrideSettingKey('customAutoGuidePrompt'),
     ...REMOVED_FEATURE_STEMS.flatMap(stem => [

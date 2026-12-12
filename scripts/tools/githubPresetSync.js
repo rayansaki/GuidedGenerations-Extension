@@ -1,30 +1,95 @@
 // scripts/tools/githubPresetSync.js
-// [Fork addition] Update a chat completion preset in SillyTavern from a JSON file
-// in a GitHub repo (private repos need a token). The preset is fully replaced,
-// not merged, and SillyTavern's active preset is left alone.
+// [Fork addition] Update chat completion presets in SillyTavern from JSON files
+// in a GitHub repo (private repos need a token).
+// - Only presets whose saved copy differs from GitHub are replaced.
+// - The browser copy is replaced outright, not merged.
+// - Other presets are replaced quietly; if the active preset changed, it is
+//   selected again so the new version is actually in use.
 
 import { extension_settings, extensionName, debugLog, updateSettingsUI } from '../persistentGuides/guideExports.js';
 
 const FIELDS = {
     gg_githubToken: 'githubToken',
     gg_githubRepo: 'githubRepo',
-    gg_githubPresetPath: 'githubPresetPath',
+    gg_githubPresetPaths: 'githubPresetPaths',
 };
+
+let busy = false;
 
 function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-function setStatus(container, text, color = '') {
+/** Same data regardless of key order. */
+function canonical(value) {
+    if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+    if (value && typeof value === 'object') {
+        return `{${Object.keys(value).sort().map(k => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`;
+    }
+    return JSON.stringify(value);
+}
+
+function getPaths() {
+    const raw = extension_settings[extensionName]?.githubPresetPaths || '';
+    return [...new Set(raw.split('\n').map(p => p.trim().replace(/^\/+/, '')).filter(Boolean))];
+}
+
+function presetNameFromPath(filePath) {
+    return filePath.split('/').pop().replace(/\.json$/i, '');
+}
+
+function setStatus(container, lines, color = '') {
     const status = container?.querySelector('#gg_githubStatus');
-    if (status) {
-        status.textContent = text;
-        status.style.color = color;
+    if (!status) return;
+    status.textContent = '';
+    status.style.color = color;
+    for (const line of [].concat(lines)) {
+        const div = document.createElement('div');
+        div.textContent = line;
+        status.appendChild(div);
+    }
+}
+
+function setButtonsDisabled(container, disabled) {
+    container?.querySelectorAll('#gg_githubPresetButtons button').forEach(b => { b.disabled = disabled; });
+}
+
+function renderButtons(container) {
+    const holder = container?.querySelector('#gg_githubPresetButtons');
+    if (!holder) return;
+    holder.textContent = '';
+    const paths = getPaths();
+
+    if (paths.length === 0) {
+        const note = document.createElement('small');
+        note.textContent = 'No files set yet. Add them under GitHub settings below.';
+        holder.appendChild(note);
+        return;
+    }
+
+    if (paths.length > 1) {
+        const all = document.createElement('button');
+        all.type = 'button';
+        all.className = 'menu_button';
+        all.innerHTML = '<i class="fa-solid fa-rotate"></i> Update all';
+        all.title = 'Update every preset listed under GitHub settings';
+        all.addEventListener('click', () => updatePresetsFromGithub(container, paths));
+        holder.appendChild(all);
+    }
+
+    for (const filePath of paths) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'menu_button';
+        button.innerHTML = `${paths.length === 1 ? '<i class="fa-solid fa-rotate"></i> ' : ''}${escapeHtml(presetNameFromPath(filePath))}`;
+        button.title = `Update "${presetNameFromPath(filePath)}" from ${filePath}`;
+        button.addEventListener('click', () => updatePresetsFromGithub(container, [filePath]));
+        holder.appendChild(button);
     }
 }
 
 /**
- * Wires the GitHub fields and button in the settings panel.
+ * Wires the GitHub fields and buttons in the settings panel.
  * @param {HTMLElement} container The extension's settings container
  */
 export function setupGithubPresetSync(container) {
@@ -36,120 +101,169 @@ export function setupGithubPresetSync(container) {
         if (!input) continue;
         input.value = settings[key] ?? '';
         input.addEventListener('change', () => {
-            settings[key] = input.value.trim();
+            settings[key] = key === 'githubPresetPaths' ? input.value : input.value.trim();
             SillyTavern.getContext().saveSettingsDebounced();
+            if (key === 'githubPresetPaths') renderButtons(container);
         });
     }
 
-    const button = container.querySelector('#gg_githubUpdatePreset');
-    if (button) {
-        button.addEventListener('click', () => updatePresetFromGithub(container, button));
+    renderButtons(container);
+}
+
+async function downloadPreset(repo, token, filePath) {
+    const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+    const headers = {
+        Accept: 'application/vnd.github.raw+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const response = await fetch(`https://api.github.com/repos/${repo}/contents/${encodedPath}`, { headers, cache: 'no-store' });
+    if (!response.ok) {
+        const hints = {
+            401: 'the token was rejected (wrong or expired)',
+            403: 'GitHub refused (token permissions or rate limit)',
+            404: 'file not found, or the token can\'t see this repo',
+        };
+        throw new Error(`GitHub answered ${response.status}${hints[response.status] ? `: ${hints[response.status]}` : ''}`);
     }
+
+    let preset;
+    try {
+        preset = JSON.parse(await response.text());
+    } catch {
+        throw new Error('not valid JSON');
+    }
+    if (!preset || typeof preset !== 'object' || (!Array.isArray(preset.prompts) && !Array.isArray(preset.prompt_order))) {
+        throw new Error('doesn\'t look like a chat completion preset');
+    }
+    return preset;
 }
 
 /**
- * Downloads the preset file from GitHub and replaces the matching SillyTavern preset.
+ * Downloads the given preset files and replaces the ones that differ.
  * @param {HTMLElement} container The extension's settings container
- * @param {HTMLElement} [button] The button, disabled while working
+ * @param {string[]} paths File paths in the repo
  */
-export async function updatePresetFromGithub(container, button) {
+export async function updatePresetsFromGithub(container, paths) {
+    if (busy) return;
     const settings = extension_settings[extensionName] || {};
     const token = (settings.githubToken || '').trim();
     const repo = (settings.githubRepo || '').trim()
         .replace(/^https?:\/\/github\.com\//i, '')
         .replace(/\.git$/i, '')
         .replace(/\/+$/, '');
-    const filePath = (settings.githubPresetPath || '').trim().replace(/^\/+/, '');
 
-    if (!/^[^/\s]+\/[^/\s]+$/.test(repo) || !filePath) {
-        setStatus(container, 'Fill in the repo (owner/name) and the file path first.', 'orange');
+    if (!/^[^/\s]+\/[^/\s]+$/.test(repo) || paths.length === 0) {
+        setStatus(container, 'Fill in the repo (owner/name) and at least one file under GitHub settings.', 'orange');
         return;
     }
 
-    const presetName = filePath.split('/').pop().replace(/\.json$/i, '');
     const context = SillyTavern.getContext();
+    const presetManager = context.getPresetManager('openai');
+    if (!presetManager) {
+        setStatus(container, 'SillyTavern\'s chat completion preset manager is not available.', 'red');
+        return;
+    }
 
-    const confirmed = await context.callGenericPopup(
-        `Replace the preset <b>${escapeHtml(presetName)}</b> in SillyTavern with the version from GitHub?<br><br>` +
-        'Any changes you made to it in SillyTavern and haven\'t pushed to GitHub will be lost.',
-        context.POPUP_TYPE.CONFIRM,
-    );
-    if (!confirmed) return;
-
-    if (button) button.disabled = true;
-    setStatus(container, 'Downloading…');
+    busy = true;
+    setButtonsDisabled(container, true);
+    setStatus(container, 'Checking GitHub…');
 
     try {
-        const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
-        const url = `https://api.github.com/repos/${repo}/contents/${encodedPath}`;
-        const headers = {
-            Accept: 'application/vnd.github.raw+json',
-            'X-GitHub-Api-Version': '2022-11-28',
-        };
-        if (token) headers.Authorization = `Bearer ${token}`;
-
-        const response = await fetch(url, { headers, cache: 'no-store' });
-        if (!response.ok) {
-            const hints = {
-                401: 'The token was rejected (wrong or expired).',
-                403: 'GitHub refused the request (token permissions or rate limit).',
-                404: 'File or repo not found, or the token can\'t see this repo.',
-            };
-            throw new Error(`GitHub answered ${response.status}. ${hints[response.status] || ''}`.trim());
-        }
-
-        let preset;
-        try {
-            preset = JSON.parse(await response.text());
-        } catch {
-            throw new Error('The file is not valid JSON.');
-        }
-        if (!preset || typeof preset !== 'object' || (!Array.isArray(preset.prompts) && !Array.isArray(preset.prompt_order))) {
-            throw new Error('This file doesn\'t look like a chat completion preset.');
-        }
-
-        const presetManager = context.getPresetManager('openai');
-        if (!presetManager) throw new Error('SillyTavern\'s chat completion preset manager is not available.');
-
-        // Save on the server. skipUpdate stops SillyTavern from switching your
-        // active preset to this one.
-        await presetManager.savePreset(presetName, preset, { skipUpdate: true });
-
-        // Replace the copy in the browser outright, so no old fields survive
-        // (SillyTavern's own overwrite import merges them).
+        // 1. Download everything and compare with the saved copies.
         const { presets, preset_names } = presetManager.getPresetList();
-        let isNew = false;
-        if (Object.prototype.hasOwnProperty.call(preset_names, presetName)) {
-            presets[preset_names[presetName]] = preset;
-        } else {
-            isNew = true;
-            presets.push(preset);
-            const index = presets.length - 1;
-            preset_names[presetName] = index;
-            const select = document.getElementById('settings_preset_openai');
-            if (select) {
-                const option = document.createElement('option');
-                option.value = String(index);
-                option.textContent = presetName;
-                select.appendChild(option);
+        const results = await Promise.all(paths.map(async (filePath) => {
+            const name = presetNameFromPath(filePath);
+            try {
+                const preset = await downloadPreset(repo, token, filePath);
+                const exists = Object.prototype.hasOwnProperty.call(preset_names, name);
+                const unchanged = exists && canonical(presets[preset_names[name]]) === canonical(preset);
+                return { filePath, name, preset, isNew: !exists, unchanged };
+            } catch (error) {
+                return { filePath, name, error: error.message };
+            }
+        }));
+
+        const changed = results.filter(r => !r.error && !r.unchanged);
+        const activeName = presetManager.getSelectedPresetName?.();
+        const lines = new Map(results.map(r => [r.name,
+            r.error ? `✗ ${r.name}: ${r.error}` : r.unchanged ? `= ${r.name}: already up to date` : '']));
+
+        // 2. Nothing to do?
+        if (changed.length === 0) {
+            const failed = results.some(r => r.error);
+            setStatus(container, [...lines.values()], failed ? 'orange' : 'green');
+            if (!failed) toastr.info(results.length > 1 ? 'All presets are up to date.' : 'Already up to date.', 'Presets from GitHub');
+            return;
+        }
+
+        // 3. Confirm the ones that will change.
+        const activeChanged = changed.some(r => r.name === activeName);
+        const list = changed.map(r => `<li><b>${escapeHtml(r.name)}</b>${r.isNew ? ' (new)' : ''}${r.name === activeName ? ' (your active preset)' : ''}</li>`).join('');
+        const confirmed = await context.callGenericPopup(
+            `Replace these presets in SillyTavern with the versions from GitHub?<ul>${list}</ul>` +
+            'Changes made to them in SillyTavern and not pushed to GitHub will be lost.' +
+            (activeChanged ? '<br><br>Your active preset will be reloaded, so unsaved edits to it are lost too.' : ''),
+            context.POPUP_TYPE.CONFIRM,
+        );
+        if (!confirmed) {
+            for (const r of changed) lines.set(r.name, `– ${r.name}: newer version on GitHub, not updated`);
+            setStatus(container, [...lines.values()]);
+            return;
+        }
+
+        // 4. Save each changed preset. skipUpdate stops SillyTavern switching to it.
+        let anyNew = false;
+        for (const r of changed) {
+            try {
+                await presetManager.savePreset(r.name, r.preset, { skipUpdate: true });
+
+                // Replace the browser copy outright (no merge).
+                const list = presetManager.getPresetList();
+                if (Object.prototype.hasOwnProperty.call(list.preset_names, r.name)) {
+                    list.presets[list.preset_names[r.name]] = r.preset;
+                } else {
+                    anyNew = true;
+                    list.presets.push(r.preset);
+                    const index = list.presets.length - 1;
+                    list.preset_names[r.name] = index;
+                    const select = document.getElementById('settings_preset_openai');
+                    if (select) {
+                        const option = document.createElement('option');
+                        option.value = String(index);
+                        option.textContent = r.name;
+                        select.appendChild(option);
+                    }
+                }
+
+                // The active preset runs from a working copy: select it again so the new version is used.
+                if (r.name === activeName) {
+                    await presetManager.selectPreset(presetManager.findPreset(r.name));
+                    lines.set(r.name, `✓ ${r.name}: updated and reloaded`);
+                } else {
+                    lines.set(r.name, `✓ ${r.name}: updated${r.isNew ? ' (new preset)' : ''}`);
+                }
+                debugLog(`[${extensionName}] Preset "${r.name}" replaced from ${repo}/${r.filePath}`);
+            } catch (error) {
+                console.error(`[${extensionName}] Saving preset "${r.name}" failed:`, error);
+                lines.set(r.name, `✗ ${r.name}: saving failed (${error.message})`);
             }
         }
 
         const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        setStatus(container, `✓ Updated "${presetName}" at ${time}${isNew ? ' (new preset)' : ''}.`, 'green');
-        toastr.success(`"${presetName}" updated from GitHub.`, 'Guided Generations');
-        debugLog(`[${extensionName}] Preset "${presetName}" replaced from ${repo}/${filePath}`);
+        const failed = [...lines.values()].some(l => l.startsWith('✗'));
+        setStatus(container, [...lines.values(), `(${time})`], failed ? 'orange' : 'green');
+        const updatedCount = [...lines.values()].filter(l => l.startsWith('✓')).length;
+        if (updatedCount > 0) toastr.success(`${updatedCount} preset${updatedCount > 1 ? 's' : ''} updated from GitHub.`, 'Presets from GitHub');
 
-        if (presetManager.getSelectedPresetName?.() === presetName) {
-            toastr.info(`"${presetName}" is also your active preset. Reload the page to see the new version in the main settings.`, 'Guided Generations');
-        }
-
-        if (isNew) await updateSettingsUI();
+        if (anyNew) await updateSettingsUI();
     } catch (error) {
         console.error(`[${extensionName}] GitHub preset update failed:`, error);
         setStatus(container, `✗ ${error.message}`, 'red');
         toastr.error(error.message, 'Preset update failed');
     } finally {
-        if (button) button.disabled = false;
+        busy = false;
+        setButtonsDisabled(container, false);
     }
 }
