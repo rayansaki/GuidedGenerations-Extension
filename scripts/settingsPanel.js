@@ -192,6 +192,14 @@ export async function loadSettingsPanel() {
                     });
                 });
 
+                // [Fork addition] Update a preset from GitHub
+                try {
+                    const { setupGithubPresetSync } = await import('./tools/githubPresetSync.js');
+                    setupGithubPresetSync(container);
+                } catch (error) {
+                    console.error(`[${extensionName}] Error setting up GitHub preset update:`, error);
+                }
+
                 const downloadDefaultPromptsButton = container.querySelector('#ggDownloadDefaultPrompts');
                 if (downloadDefaultPromptsButton) {
                     downloadDefaultPromptsButton.addEventListener('click', downloadDefaultPromptsFile);

@@ -256,6 +256,10 @@ export const defaultSettings = {
     profileTrackerDetermineApiType: '', // API type for Tracker: Determine Changes
     profileTrackerUpdate: '', // Profile for Tracker: Update with Changes
     presetTrackerUpdate: INTERNAL_HELPER_PRESET_VALUE, // Preset for Tracker: Update with Changes
+    // [Fork addition] Update a preset from GitHub
+    githubToken: '',
+    githubRepo: 'rayansaki/Rayan-presets',
+    githubPresetPath: 'TRACKERLESS IMPERSONATE.json',
     profileTrackerUpdateApiType: '', // API type for Tracker: Update with Changes
     // Guide prompt overrides
     promptClothes: '[OOC: Answer me out of Character! Don\'t continue the RP.  Considering where we are currently in the story, write me a list entailing the clothes and look, what they are currently wearing of all participating characters, including {{user}}, that are present in the current scene. Don\'t mention people or clothing pieces no longer relevant to the ongoing scene.] ',

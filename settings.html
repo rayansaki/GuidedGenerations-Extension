@@ -473,6 +473,27 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- [Fork addition] Update a preset from GitHub -->
+                <div class="setting_item" style="margin-top: 15px;">
+                    <h4>Update preset from GitHub</h4>
+                    <small class="setting_item_description">
+                        Downloads a chat completion preset from GitHub and fully replaces the SillyTavern preset with the same name as the file (without <code>.json</code>). Your active preset isn't changed.
+                        For a private repo, use a fine-grained token with read-only access to that one repo. The token is saved as plain text in your SillyTavern settings.
+                    </small>
+                    <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
+                        <label for="gg_githubToken">Token:</label>
+                        <input type="password" id="gg_githubToken" class="text_pole" autocomplete="off" placeholder="github_pat_…">
+                        <label for="gg_githubRepo">Repo (owner/name):</label>
+                        <input type="text" id="gg_githubRepo" class="text_pole" placeholder="rayansaki/Rayan-presets">
+                        <label for="gg_githubPresetPath">File in repo:</label>
+                        <input type="text" id="gg_githubPresetPath" class="text_pole" placeholder="TRACKERLESS IMPERSONATE.json">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <button id="gg_githubUpdatePreset" type="button" class="menu_button">Update now</button>
+                            <span id="gg_githubStatus" style="font-style: italic;"></span>
+                        </div>
+                    </div>
+                </div>
                 </details>
                 <hr>
                 <details class="guide-prompt-overrides-section gg-collapsible-section"> <!-- Added wrapper -->
